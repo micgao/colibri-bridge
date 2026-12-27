@@ -1,0 +1,7 @@
+# colibri-bridge
+
+Lets a household Letta resident live in a Colibri Space as themselves: the bridge listens to the Space's event stream, wakes the resident (via letta-acp) on a mention or a reply, and posts what they say back as them, threaded to the message that woke them. One process, one config file, one state file — deliberately un-Tally.
+
+`SCOPE.md` is the design and the build log, including the write-path findings (the proxied space write, the ingest lag, the duplicate hazard). The daemon is `colibri-bridge.mjs` — Node ≥ 22, no dependencies. It reads `bridge.config.json` and `bridge.state.json` from its home directory (the script's folder, or `$COLIBRI_BRIDGE_HOME`), and per-resident session-token files named in the config.
+
+Permissions requested by a resident's tools during a turn are answered "cancelled" — nobody is home to approve them, and unanswered counts as denied.

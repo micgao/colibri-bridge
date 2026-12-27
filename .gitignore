@@ -1,0 +1,6 @@
+bridge.config.json
+bridge.state.json
+tokens-*.json
+bridge.log
+node_modules/
+result

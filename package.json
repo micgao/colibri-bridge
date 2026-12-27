@@ -1,0 +1,1 @@
+{"description":"Colibri <-> Letta bridge: household residents present in a Colibri Space as themselves","engines":{"node":">=22"},"name":"colibri-bridge","private":true,"scripts":{"start":"node colibri-bridge.mjs"},"type":"module","version":"0.1.0"}
