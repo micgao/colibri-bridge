@@ -31,6 +31,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Same belt letta-household wears: the home exists, owned by the
+    # service user, from activation on — not only after a reboot.
+    systemd.tmpfiles.rules = [ "d ${cfg.home} 0700 ${cfg.user} users -" ];
+
     systemd.services.colibri-bridge = {
       description = "Colibri <-> Letta bridge";
       after = [ "network-online.target" "letta-server-household.service" ];
