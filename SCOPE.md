@@ -213,6 +213,18 @@ not a promise.
   600); state pre-seeded so the hand-driven quiz traffic is never
   re-answered. Engine design review (step 5) still to run — Michael
   chose build-first.
+- **NixOS wiring (27 Dec, eval-verified, switch pending Michael's
+  hand):** repo checked out at /srv/goodfellow/repos/colibri-bridge on
+  XDDD, consumed by nixcfg as a path flake input; nixos/ai/colibri-
+  bridge.nix enables the service. Home is /persist/var/lib/colibri-
+  bridge, declared in nixos/storage/ephemeral-root.nix as a persist
+  entry (bind = false, micgao's uid/gid, mode 0700), and the module
+  also carries letta-household's tmpfiles belt. **Tokens are sops-nix
+  secrets** (nixcfg secrets/colibri-bridge.yaml, verified by decrypt-
+  compare): sops installs each token file read-only into the home as
+  the seed; the daemon persists refreshes to a writable
+  tokens-<name>.live.json beside it and loads whichever has the newer
+  savedAt. Config and state remain seeded files in the home.
 - **Token-chain lesson (27 Dec, learned live):** a resident's session
   tokens must exist in exactly ONE place — the daemon's files on XDDD.
   Refresh rotation means a second copy (e.g. the CT 132 bootstrap
