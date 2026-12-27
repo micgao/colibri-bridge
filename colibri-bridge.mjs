@@ -162,6 +162,27 @@ class Resident {
     }))
   }
 
+  // The room window for a wake: up to the last 12 messages at or
+  // before the trigger (oldest first, per-line and total caps), plus
+  // the parent message when the trigger is a reply and the parent is
+  // in the window. Pure formatting over a fetched listing.
+  roomContext(messages, trigger) {
+    const sorted = [...messages].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))
+    const parent = trigger.parentUri
+      ? sorted.find((x) => x.uri === trigger.parentUri) ?? null
+      : null
+    const before = sorted.filter(
+      (x) => x.uri !== trigger.uri && (x.createdAt ?? '') <= (trigger.createdAt ?? '\uffff'))
+    const lines = []
+    let used = 0
+    for (const x of before.slice(-12)) {
+      const line = `${x.authorHandle ?? x.authorDid}: ${(x.text ?? '').replace(/\s+/g, ' ').slice(0, 200)}`
+      if (used + line.length > 2500) break
+      lines.push(line); used += line.length
+    }
+    return { lines, parent }
+  }
+
   async catchUp() {
     const msgs = await this.listRecent(25)
     const since = state.lastSeen[this.name] ?? ''
@@ -205,7 +226,14 @@ class Resident {
     this.busy = true
     try {
       state.processed[this.name + ':' + m.uri] = Date.now(); saveState()
-      const reply = await this.runTurn(m)
+      // Continuity is a window, not just a thread: fetch the room
+      // lately so the resident wakes knowing what has been said around
+      // the message that woke them. A failed fetch never blocks a turn.
+      let context = { lines: [], parent: null }
+      try { context = this.roomContext(await this.listRecent(30), m) }
+      catch (e) { log(this.name, 'context fetch failed (continuing bare):', e.message) }
+      log(this.name, 'context:', context.lines.length, 'messages', context.parent ? '+ parent' : '')
+      const reply = await this.runTurn(m, context)
       if (!reply) { log(this.name, 'turn produced no reply; nothing posted'); return }
       if (this.cfg.mode !== 'live') { log(this.name, 'DRY-RUN would post:', JSON.stringify(reply).slice(0, 200)); return }
       await this.post(reply, m)
@@ -217,7 +245,7 @@ class Resident {
     }
   }
 
-  runTurn(m) {
+  runTurn(m, context = { lines: [], parent: null }) {
     return new Promise((resolve, reject) => {
       const child = spawn(CONFIG.lettaAcpBin, [], {
         env: { ...process.env, LETTA_AGENT_ID: this.cfg.lettaAgentId },
@@ -271,9 +299,15 @@ class Resident {
             sessionId = r.sessionId
             state.sessions[key] = sessionId; saveState()
           }
-          const prompt =
-            `A message arrived for you in the Goodfellow Colibri Space, #general channel. ` +
-            `From ${m.authorHandle ?? m.authorDid}${m.parentUri ? ' (a reply in a thread)' : ''}, saying: "${m.text}"\n\n` +
+          let prompt = `A message arrived for you in the Goodfellow Colibri Space, #general channel.`
+          if (context.lines.length) {
+            prompt += `\n\nThe room lately, oldest first:\n${context.lines.join('\n')}\n`
+          }
+          if (context.parent) {
+            prompt += `\nThe message is a reply to ${context.parent.authorHandle ?? context.parent.authorDid}, who said: "${context.parent.text}"\n`
+          }
+          prompt +=
+            `\nFrom ${m.authorHandle ?? m.authorDid}${m.parentUri && !context.parent ? ' (a reply in a thread)' : ''}, saying: "${m.text}"\n\n` +
             `Whatever you reply will be posted to the channel as you, word for word, threaded as a reply to their message. ` +
             `Reply as you would in the channel.`
           await send('session/prompt', { sessionId, prompt: [{ type: 'text', text: prompt }] })
