@@ -213,6 +213,16 @@ not a promise.
   600); state pre-seeded so the hand-driven quiz traffic is never
   re-answered. Engine design review (step 5) still to run — Michael
   chose build-first.
+- **Room-context wakes (27 Dec, commit 3c192d2):** continuity was
+  already two layers deep (one persistent Letta conversation per
+  resident+channel, plus the agent's own server-side memory), but the
+  wake prompt carried a single bare message. Now each wake first
+  fetches the channel listing and includes the room window — the last
+  ~12 messages at or before the trigger, capped — plus the parent
+  message's text when the trigger is a reply. A failed fetch logs and
+  the turn proceeds bare; context never blocks a wake. Verified
+  against a live listing (parent resolution and the un-ingested-
+  trigger case) before shipping.
 - **NixOS wiring (27 Dec, eval-verified, switch pending Michael's
   hand):** repo checked out at /srv/goodfellow/repos/colibri-bridge on
   XDDD, consumed by nixcfg as a path flake input; nixos/ai/colibri-
