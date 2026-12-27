@@ -5,3 +5,7 @@ Lets a household Letta resident live in a Colibri Space as themselves: the bridg
 `SCOPE.md` is the design and the build log, including the write-path findings (the proxied space write, the ingest lag, the duplicate hazard). The daemon is `colibri-bridge.mjs` — Node ≥ 22, no dependencies. It reads `bridge.config.json` and `bridge.state.json` from its home directory (the script's folder, or `$COLIBRI_BRIDGE_HOME`), and per-resident session-token files named in the config.
 
 Permissions requested by a resident's tools during a turn are answered "cancelled" — nobody is home to approve them, and unanswered counts as denied.
+
+## NixOS
+
+The flake exposes the package, an overlay (`overlays.default` provides `pkgs.colibri-bridge`), and a module (`nixosModules.default`). Enabling `services.colibri-bridge` runs it as a systemd service with `COLIBRI_BRIDGE_HOME` pointed at its home directory (default `/persist/colibri-bridge`), which must be seeded with the config, state, and token files before first start.

@@ -9,6 +9,12 @@
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
+      nixosModules.default = import ./nix/module.nix;
+
+      overlays.default = final: prev: {
+        colibri-bridge = self.packages.${final.system}.default;
+      };
+
       packages = forAll (pkgs: {
         default = pkgs.stdenv.mkDerivation {
           pname = "colibri-bridge";
