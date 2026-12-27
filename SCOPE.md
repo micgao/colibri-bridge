@@ -213,6 +213,15 @@ not a promise.
   600); state pre-seeded so the hand-driven quiz traffic is never
   re-answered. Engine design review (step 5) still to run — Michael
   chose build-first.
+- **Token-chain lesson (27 Dec, learned live):** a resident's session
+  tokens must exist in exactly ONE place — the daemon's files on XDDD.
+  Refresh rotation means a second copy (e.g. the CT 132 bootstrap
+  originals) goes stale, and refreshing the stale copy forks the chain
+  and would eventually revoke the daemon's. The CT 132 copies were
+  deleted; a check that needs a session uses the daemon's files (and
+  python-urllib checks need a real User-Agent — Cloudflare 403s the
+  default one). If the daemon's token files are ever lost, mint a fresh
+  session; never resurrect a copy.
 
 ## What this deliberately is not
 
