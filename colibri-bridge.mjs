@@ -67,13 +67,27 @@ class Resident {
     this.stopped = false
   }
 
+  // The configured tokenFile is the seed: delivered read-only by
+  // sops-nix, it holds the session as minted. Refreshes rotate the
+  // chain, so refreshed tokens persist to a writable sibling
+  // (<name>.live.json) in the home. On load, whichever carries the
+  // newer savedAt wins: a redeployed seed (fresh mint) supersedes a
+  // stale live file; a healthy live chain supersedes the old seed.
+  // Recovery from a dead chain: delete the .live.json (falls back to
+  // the seed) or re-mint and redeploy the seed.
+  liveTokenFile() { return this.cfg.tokenFile.replace(/\.json$/, '.live.json') }
   async loadTokens() {
-    const raw = JSON.parse(readFileSync(this.cfg.tokenFile, 'utf8'))
+    const seed = JSON.parse(readFileSync(this.cfg.tokenFile, 'utf8'))
+    let raw = seed
+    try {
+      const live = JSON.parse(readFileSync(this.liveTokenFile(), 'utf8'))
+      if ((live.savedAt ?? '') >= (seed.savedAt ?? '')) raw = live
+    } catch {}
     this.access = raw.accessJwt; this.refresh = raw.refreshJwt
   }
   persistTokens() {
-    writeFileSync(this.cfg.tokenFile, JSON.stringify(
-      { did: this.did, handle: this.handle, accessJwt: this.access, refreshJwt: this.refresh }, null, 2))
+    writeFileSync(this.liveTokenFile(), JSON.stringify(
+      { did: this.did, handle: this.handle, accessJwt: this.access, refreshJwt: this.refresh, savedAt: new Date().toISOString() }, null, 2))
   }
   async refreshSession() {
     const r = await xrpc(CONFIG.pds, 'com.atproto.server.refreshSession', { token: this.refresh, method: 'POST' })
