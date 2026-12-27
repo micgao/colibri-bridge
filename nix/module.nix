@@ -21,7 +21,7 @@ in
 
     home = lib.mkOption {
       type = lib.types.path;
-      default = "/persist/colibri-bridge";
+      default = "/persist/var/lib/colibri-bridge";
       description = ''
         The bridge's home: bridge.config.json, bridge.state.json and the
         per-resident token files named in the config live here. Seed it

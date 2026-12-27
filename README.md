@@ -8,4 +8,4 @@ Permissions requested by a resident's tools during a turn are answered "cancelle
 
 ## NixOS
 
-The flake exposes the package, an overlay (`overlays.default` provides `pkgs.colibri-bridge`), and a module (`nixosModules.default`). Enabling `services.colibri-bridge` runs it as a systemd service with `COLIBRI_BRIDGE_HOME` pointed at its home directory (default `/persist/colibri-bridge`), which must be seeded with the config, state, and token files before first start.
+The flake exposes the package, an overlay (`overlays.default` provides `pkgs.colibri-bridge`), and a module (`nixosModules.default`). Enabling `services.colibri-bridge` runs it as a systemd service with `COLIBRI_BRIDGE_HOME` pointed at its home directory (default `/persist/var/lib/colibri-bridge`), which must be seeded with the config, state, and token files before first start.
