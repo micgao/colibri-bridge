@@ -118,7 +118,10 @@ class Resident {
         const rec = m.record ?? {}
         this.onMessage({
           uri: m.uri, authorDid: m.author?.did, authorHandle: m.author?.handle,
-          text: rec.text ?? m.text ?? '', parentUri: rec.parentUri,
+          text: rec.text ?? m.text ?? '',
+          // A client reply carries parent as {uri}; our own posts also set
+          // parentUri and parent {did, rkey}. Read every form.
+          parentUri: rec.parentUri ?? rec.parent?.uri ?? m.parent?.uri,
           parentDid: rec.parent?.did, createdAt: rec.createdAt ?? m.createdAt,
         })
       }
@@ -160,7 +163,9 @@ class Resident {
 
   wakesMe(m) {
     if (!m || m.authorDid === this.did) return false
-    if (state.processed[m.uri]) return false
+    // Processed is per resident (a message can wake both); bare-URI keys
+    // are the pre-daemon seeds, which wake nobody.
+    if (state.processed[this.name + ':' + m.uri] || state.processed[m.uri]) return false
     if (m.text && m.text.includes('@' + this.handle)) return true
     if (m.parentUri && m.parentUri.includes('/' + this.did + '/')) return true
     if (m.parentDid === this.did) return true
@@ -185,7 +190,7 @@ class Resident {
     if (!m) return
     this.busy = true
     try {
-      state.processed[m.uri] = Date.now(); saveState()
+      state.processed[this.name + ':' + m.uri] = Date.now(); saveState()
       const reply = await this.runTurn(m)
       if (!reply) { log(this.name, 'turn produced no reply; nothing posted'); return }
       if (this.cfg.mode !== 'live') { log(this.name, 'DRY-RUN would post:', JSON.stringify(reply).slice(0, 200)); return }
